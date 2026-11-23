@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Carbon Control Layer – Prototype</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14202b;--mu:#5d6b78;--ln:#dde3e8;--ac:#e8743b;--ok:#1f9d6b;--bad:#d64545;--wn:#c98a00;--ch:#2a6fb0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b26;--card:#16283a;--tx:#e8eef3;--mu:#93a4b3;--ln:#27405a;--ac:#ff8a4f;--ok:#3ccf91;--bad:#ff6b6b;--wn:#f2b84b;--ch:#6db3f2}}
+:root[data-theme="dark"]{--bg:#0f1b26;--card:#16283a;--tx:#e8eef3;--mu:#93a4b3;--ln:#27405a;--ac:#ff8a4f;--ok:#3ccf91;--bad:#ff6b6b;--wn:#f2b84b;--ch:#6db3f2}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px}
+h1{font-size:19px;margin:0}.sub{color:var(--mu);font-size:12.5px;margin:2px 0 12px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.lab{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+.val{font-size:24px;font-weight:650;margin-top:2px}.val small{font-size:12px;color:var(--mu);font-weight:400}
+.st{font-size:12px;margin-top:2px}.ok{color:var(--ok)}.bad{color:var(--bad)}.wn{color:var(--wn)}
+svg{width:100%;height:auto;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:13.5px;padding:9px 12px;border-radius:9px;border:1px solid var(--ln);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+#alerts div{padding:7px 0;border-bottom:1px solid var(--ln);font-size:13.5px}#alerts div:last-child{border:0}
+.t{color:var(--mu);font-size:11.5px;margin-right:6px}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--ln);color:var(--mu);margin-left:6px}
+pre{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:0}
+.note{font-size:11.5px;color:var(--mu);margin-top:10px}
+</style></head><body>
+<h1>Live Carbon Control Layer <span class="tag">prototype</span></h1>
+<div class="sub">Simulated site: sensors → cloud → AI prediction → alerts → report. 1 tick = 1 minute of plant time.</div>
+
+<div class="grid" id="units"></div>
+
+<div class="card">
+<div class="lab">Live monitoring · total site emissions (kg CO₂/h) <span class="tag">AI forecast dashed</span></div>
+<svg id="ch" viewBox="0 0 600 190" role="img" aria-label="Live emissions chart"></svg>
+<div class="row">
+<button class="p" id="spike">⚡ Simulate emission spike</button>
+<button id="fix">🛠 Operator applies fix</button>
+<button id="rep">📄 Monthly report</button>
+</div></div>
+
+<div class="grid" style="margin-top:10px">
+<div class="card"><div class="lab">Carbon footprint</div><div class="val" id="int">–<small> kg CO₂/t</small></div><div class="st" style="color:var(--mu)" id="fp"></div></div>
+<div class="card"><div class="lab">AI prediction</div><div class="val" id="ai" style="font-size:17px">Learning…</div><div class="st" style="color:var(--mu)">Trend of last 12 readings</div></div>
+</div>
+
+<div class="card" style="margin-top:10px"><div class="lab">Automatic alerts</div><div id="alerts"><div style="color:var(--mu)">No alerts yet.</div></div></div>
+<div class="card" id="repbox" style="margin-top:10px;display:none"><div class="lab">Automated monthly report (simulated)</div><pre id="reptx"></pre></div>
+<div class="note">Demo only: values are generated in the browser to show the workflow, not real plant data. In the real system, step 1 is replaced by IoT gas and energy sensors sending data to the cloud.</div>
+
+<script>
+var TH=175, U=[{n:"Boiler",b:42,m:1,s:0},{n:"Kiln",b:58,m:1,s:0},{n:"Furnace",b:38,m:1,s:0}];
+var H=[],A=[],em=0,prod=0,kwh=0,tick=0,peak=0,sum=0,flagP=false,flagB=false,breaches=0,predicted=0;
+function $(i){return document.getElementById(i)}
+function log(t,c){var d=document.createElement("div"),a=$("alerts");if(a.firstChild&&a.firstChild.style)a.innerHTML="";
+d.innerHTML='<span class="t">'+("min "+tick)+'</span><span class="'+c+'">'+t+'</span>';a.insertBefore(d,a.firstChild);while(a.children.length>5)a.removeChild(a.lastChild)}
+function step(){
+tick++;var tot=0;
+U.forEach(function(u){
+u.m=u.s?Math.min(1.9,u.m+0.05):Math.max(1,u.m-0.07);
+u.v=u.b*u.m*(1+(Math.random()-.5)*.08);tot+=u.v});
+H.push(tot);if(H.length>60)H.shift();
+em+=tot/60;prod+=12/60;kwh+=800/60;sum+=tot;if(tot>peak)peak=tot;
+// AI prediction: linear trend of last 12 readings
+var n=Math.min(12,H.length),y=H.slice(-n),mx=(n-1)/2,my=y.reduce(function(a,b){return a+b},0)/n,nu=0,de=0;
+for(var i=0;i<n;i++){nu+=(i-mx)*(y[i]-my);de+=(i-mx)*(i-mx)}
+var sl=de?nu/de:0;A=[];for(var k=1;k<=15;k++)A.push(tot+sl*k);
+var hit=-1;for(var k=0;k<A.length;k++)if(A[k]>TH){hit=k+1;break}
+if(tot>TH){$("ai").innerHTML='<span class="bad">Threshold breached</span>';if(!flagB){flagB=true;breaches++;log("Threshold breached: "+Math.round(tot)+" kg/h (limit "+TH+"). Operator notified.","bad")}}
+else if(hit>0){$("ai").innerHTML='<span class="wn">Spike likely in ~'+hit+' min</span>';if(!flagP){flagP=true;predicted++;log("AI warning: emissions on track to cross "+TH+" kg/h in ~"+hit+" min. Check the Kiln.","wn")}}
+else{$("ai").innerHTML='<span class="ok">Stable</span>'}
+if(tot<TH*0.92){flagB=false;if(hit<0)flagP=false}
+draw(tot);units();
+$("int").innerHTML=(em/prod).toFixed(1)+"<small> kg CO₂/t</small>";
+$("fp").textContent=(em/1000).toFixed(2)+" t CO₂ · "+Math.round(kwh)+" kWh · "+prod.toFixed(1)+" t output";
+}
+function units(){
+$("units").innerHTML=U.map(function(u){var hi=u.m>1.3,c=hi?"bad":(u.m>1.08?"wn":"ok");
+return '<div class="card"><div class="lab">'+u.n+' sensor</div><div class="val">'+Math.round(u.v)+'<small> kg/h</small></div><div class="st '+c+'">'+(hi?"High":(u.m>1.08?"Rising":"Normal"))+'</div></div>'}).join("")}
+function draw(){
+var W=600,Hh=190,L=34,R=8,T=8,B=20,N=75,mxv=250;
+function X(i){return L+i*(W-L-R)/(N-1)}function Y(v){return Hh-B-Math.min(v,mxv)/mxv*(Hh-B-T)}
+var off=60-H.length,p=H.map(function(v,i){return X(i+off)+","+Y(v)}).join(" ");
+var last=H.length-1+off,f=X(last)+","+Y(H[H.length-1])+" "+A.map(function(v,k){return X(last+k+1)+","+Y(v)}).join(" ");
+var g="";[0,100,200].forEach(function(v){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--ln)"/><text x="4" y="'+(Y(v)+4)+'" font-size="10" fill="var(--mu)">'+v+'</text>'});
+$("ch").innerHTML=g+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(TH)+'" y2="'+Y(TH)+'" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="'+(W-R-2)+'" y="'+(Y(TH)-4)+'" font-size="10" text-anchor="end" fill="var(--bad)">limit '+TH+'</text>'
++'<polyline points="'+p+'" fill="none" stroke="var(--ch)" stroke-width="2.2"/><polyline points="'+f+'" fill="none" stroke="var(--ac)" stroke-width="2" stroke-dasharray="4 3"/>'
++'<line x1="'+X(59)+'" x2="'+X(59)+'" y1="'+T+'" y2="'+(Hh-B)+'" stroke="var(--ln)"/><text x="'+(X(59)-4)+'" y="'+(Hh-5)+'" font-size="10" text-anchor="end" fill="var(--mu)">now</text>'}
+$("spike").onclick=function(){U[1].s=1;log("Test: Kiln emissions rising (simulated fault).","wn")};
+$("fix").onclick=function(){U.forEach(function(u){u.s=0});log("Operator action: fuel mix and airflow adjusted. Recovery started.","ok")};
+$("rep").onclick=function(){var avg=sum/Math.max(tick,1),mo=avg*720/1000;
+$("reptx").textContent="MONTHLY CARBON REPORT (projected from this run)\n"
++"Average emissions : "+avg.toFixed(0)+" kg CO2/h\nPeak emissions    : "+peak.toFixed(0)+" kg CO2/h\nProjected month   : "+mo.toFixed(1)+" t CO2\nIntensity         : "+(em/prod).toFixed(1)+" kg CO2 per tonne\nAI early warnings : "+predicted+"\nLimit breaches    : "+breaches+"\nStatus            : "+(breaches?"Review needed":"Within limit");
+$("repbox").style.display="block";$("repbox").scrollIntoView({behavior:"smooth"})};
+for(var i=0;i<20;i++)step();
+setInterval(step,1000);
+</script></body></html>
