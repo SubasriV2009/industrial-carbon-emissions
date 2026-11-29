@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Live Carbon Control Layer – Prototype</title>
+<title>Industrial Carbon Emissions Monitoring System</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#14202b;--mu:#5d6b78;--ln:#dde3e8;--ac:#e8743b;--ok:#1f9d6b;--bad:#d64545;--wn:#c98a00;--ch:#2a6fb0;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -12,7 +12,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px}
 h1{font-size:19px;margin:0}.sub{color:var(--mu);font-size:12.5px;margin:2px 0 12px}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.08);
+transition:0.3s ease;}
 .lab{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
 .val{font-size:24px;font-weight:650;margin-top:2px}.val small{font-size:12px;color:var(--mu);font-weight:400}
 .st{font-size:12px;margin-top:2px}.ok{color:var(--ok)}.bad{color:var(--bad)}.wn{color:var(--wn)}
@@ -25,9 +26,14 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--ln);color:var(--mu);margin-left:6px}
 pre{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:0}
 .note{font-size:11.5px;color:var(--mu);margin-top:10px}
+.card:hover{
+    transform: translateY(-5px);
+}
 </style></head><body>
-<h1>Live Carbon Control Layer <span class="tag">prototype</span></h1>
-<div class="sub">Simulated site: sensors → cloud → AI prediction → alerts → report. 1 tick = 1 minute of plant time.</div>
+<h1>🌍 Industrial Carbon Emissions Monitoring System</h1>
+<div class="sub">
+An AI-powered dashboard for monitoring industrial carbon emissions, predicting risks, and promoting sustainable environmental practices.
+</div>
 
 <div class="grid" id="units"></div>
 
