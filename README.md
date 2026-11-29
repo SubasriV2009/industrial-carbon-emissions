@@ -25,6 +25,7 @@ Industrial Carbon Emissions is a web application developed to create awareness a
 - Location-wise emission analysis.
 
 ## 👩‍💻 Developer
-*Subasri Vijayakumar*
 **Subasri Vijayakumar**
- 
+-First Year B.E. Computer Science and Engineering student 
+-Aspiring AI & Cloud Computing Engineer
+-Passionate about sustainable Technology and Software Development
